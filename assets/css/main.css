@@ -275,3 +275,11 @@ body[data-route="study"] .actionbar { bottom: 0; padding-bottom: calc(10px + var
   .side-by-side .quiz-layout { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; gap: var(--s5); }
   .side-by-side .quiz-layout .side { position: sticky; top: 72px; max-height: calc(100dvh - 170px); overflow: auto; }
 }
+
+/* ---------- UX 고도화 (SVG 아이콘 · 음성 펄스 · 오답 흔들림) ---------- */
+.nav-ic { width: 20px; height: 20px; display: block; }
+.sidebar .logo { border-radius: 10px; display: block; flex: none; }
+.btn.tts.speaking { background: var(--brand); color: var(--on-brand); border-color: var(--brand); animation: ttsPulse 1s infinite; }
+.choice.wrong { animation: shake .32s ease-in-out; }
+@keyframes ttsPulse { 0%, 100% { opacity: 1; } 50% { opacity: .68; } }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

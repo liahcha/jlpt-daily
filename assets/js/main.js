@@ -184,9 +184,9 @@
     });
   }
   function markHint() { var s = state.current; if (s && !s.answers[s.idx]) ui.hinted[s.idx] = true; }
-  function speak(text, audio) {
+  function speak(text, audio, btn) {
     if (!state.settings.tts.enabled) return;
-    TTS.speak(text, { rate: state.settings.tts.rate, audio: audio, onError: toast });
+    TTS.speak(text, { rate: state.settings.tts.rate, voiceName: state.settings.tts.voiceName, audio: audio, btn: btn, onError: toast });
   }
   /** iOS 대응: 음성 미지원이면 버튼 자체를 숨김 */
   function ttsBtn(label, attr, small) {
@@ -423,7 +423,7 @@
     $('quit').onclick = function () { save(); go('home'); };
     $('prev').onclick = function () { move(-1); };
     $('next').onclick = function () { move(1); };
-    if ($('ttsQ')) $('ttsQ').onclick = function () { speak(answered ? correctText(q) : (q.type === 'V5' ? (item.reading || item.surface) : q.type === 'V1' ? plain(q.stem).replace(item.surface || '', '、') : plain(q.stem))); };
+    if ($('ttsQ')) $('ttsQ').onclick = function () { var t = answered ? correctText(q) : (q.type === 'G2' ? ((q.before || '') + '、' + (q.after || '')) : q.type === 'V5' ? (item.reading || item.surface) : q.type === 'V1' ? plain(q.stem).split(item.surface || '').join('、') : plain(q.stem)); speak(t, null, $('ttsQ')); };
     if ($('revealR')) $('revealR').onclick = function () { if (hide) { ui.revealAll = true; ui.forceHide = false; markHint(); } else { ui.revealAll = false; ui.forceHide = true; } drawQuiz(s, d); };
     if (q.type === 'G2') {
       each('[data-piece]', function (b) { b.onclick = function () { if (answered) return; var arr = ui.g2[s.idx] || (ui.g2[s.idx] = []); var i = +b.getAttribute('data-piece'); if (arr.indexOf(i) < 0 && arr.length < 4) arr.push(i); drawQuiz(s, d); }; });
@@ -441,7 +441,7 @@
         if (on) { var sd = $('side'); if (sd && !reducedMotion()) sd.classList.add('slideout'); toast('암기 완료! 다음 출제에서 제외돼요'); setTimeout(function () { if (state.current === s) drawQuiz(s, d); }, reducedMotion() ? 0 : 260); }
         else drawQuiz(s, d);
       };
-      if ($('ttsS')) $('ttsS').onclick = function () { speak(correctText(q)); };
+      if ($('ttsS')) $('ttsS').onclick = function () { speak(correctText(q), null, $('ttsS')); };
       $('report').onclick = function () {
         var r = reportLink(q);
         if (r.url) window.open(r.url, '_blank', 'noopener');
@@ -515,6 +515,7 @@
     var n = Object.keys(s.answers).length, every = CFG.review_session.cheer_every || 6;
     if (correct && n % every === 0 && n < s.slots.length) toast(C.CHEERS[(n / every) % C.CHEERS.length]);
     drawQuiz(s, d);
+    if (state.settings.tts.enabled && state.settings.tts.autoPlay && TTS.supported()) speak(correctText(q));
     // 정답만 0.6초 후 자동 진행 (오답은 자동 진행하지 않음)
     if (correct && state.settings.autoAdvance) {
       var sd = $('side');
@@ -554,8 +555,8 @@
   }
   function bindItemCard(item, lv) {
     var w = $('ttsW');
-    if (w) w.onclick = function () { speak(item.reading || item.surface, './data/audio/' + lv.toLowerCase() + '/' + item.id + '.mp3'); };
-    each('[data-ex]', function (b) { b.onclick = function () { var x = (item.examples || [])[+b.getAttribute('data-ex')]; if (x) speak(x.ja); }; });
+    if (w) w.onclick = function () { speak(item.reading || item.surface, './data/audio/' + lv.toLowerCase() + '/' + item.id + '.mp3', w); };
+    each('[data-ex]', function (b) { b.onclick = function () { var x = (item.examples || [])[+b.getAttribute('data-ex')]; if (x) speak(x.ja, null, b); }; });
   }
   function copyText(txt) {
     if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(txt).catch(function () { fallbackCopy(txt); }); return; }
@@ -650,7 +651,7 @@
       sel('topic', '태그', f.topic, topics) +
       sel('sort', '정렬', f.sort, [['recent', '최근 오답순'], ['wrong', '오답 횟수순'], ['due', '복습 예정순']]) +
       '<label class="field grow"><span>검색</span><input type="search" id="nq" value="' + esc(f.q) + '" placeholder="단어·읽기·뜻"></label></section>' +
-      '<div class="row gap wrap between"><span class="muted">' + ids.length + '개</span><button class="btn small ghost" id="nBulk"' + (ids.length ? '' : ' disabled') + '>목록 전체 암기 완료</button></div>' +
+      '<div class="row gap wrap between"><span class="muted">' + ids.length + '개</span><div class="row gap wrap">' + (TTS.supported() && ids.length ? '<button class="btn small tts" id="nPlayAll">' + icon('play') + ' 전체 연속 듣기</button>' : '') + '<button class="btn small ghost" id="nBulk"' + (ids.length ? '' : ' disabled') + '>목록 전체 암기 완료</button></div></div>' +
       (ids.length ? '<ul class="notes">' + cards + '</ul>' : '<section class="card"><p class="muted">해당하는 항목이 없어요. 문제를 틀리면 자동으로 여기에 모입니다.</p></section>') +
       (ids.length > shown.length ? '<button class="btn ghost block" id="more">더 보기 (' + (ids.length - shown.length) + ')</button>' : '');
     bindMasks();
@@ -669,7 +670,8 @@
         if (on && li && !reducedMotion()) { li.classList.add('slideout'); setTimeout(function () { drawReview(d); }, 260); } else drawReview(d);
       };
     });
-    each('[data-say]', function (b) { b.onclick = function () { var it = d.imap[b.getAttribute('data-say')]; speak(it.reading || it.surface, './data/audio/' + lv.toLowerCase() + '/' + it.id + '.mp3'); }; });
+    each('[data-say]', function (b) { b.onclick = function () { var it = d.imap[b.getAttribute('data-say')]; speak(it.reading || it.surface, './data/audio/' + lv.toLowerCase() + '/' + it.id + '.mp3', b); }; });
+    if ($('nPlayAll')) $('nPlayAll').onclick = function () { var b = $('nPlayAll'); var texts = ids.map(function (id) { var it = d.imap[id]; return it ? (it.reading || it.surface || it.pattern) : ''; }).filter(Boolean); if (TTS.isPlayingSeq()) { TTS.stop(); b.innerHTML = icon('play') + ' 전체 연속 듣기'; return; } b.innerHTML = '■ 연속 듣기 중지'; TTS.playSequence(texts, { btn: b, rate: state.settings.tts.rate, voiceName: state.settings.tts.voiceName, onStop: function () { if ($('nPlayAll')) $('nPlayAll').innerHTML = icon('play') + ' 전체 연속 듣기'; }, onError: toast }); };
     $('nBulk').onclick = function () { if (confirm(ids.length + '개 항목을 모두 암기 완료로 표시할까요?')) { ids.forEach(function (id) { C.setMastered(state, id, true); }); save(); drawReview(d); toast('일괄 암기 완료 처리했어요'); } };
     if ($('more')) $('more').onclick = function () { ui.notesLimit += 60; drawReview(d); };
   }
@@ -779,7 +781,9 @@
       '<p class="muted small">가린 읽기는 탭하면 그 부분만, 길게 누르면 세션 전체가 공개됩니다. 한자 읽기 문제는 채점 전에는 항상 가려져요.</p>' +
       check('hideExpl', s.hideExplanation, '해설을 접은 상태로 보기') + check('autoOpen', s.autoOpenOnSummary, '결과 화면에서 해설 펼침') + '</section>' +
       '<section class="card"><h2>일본어 음성</h2>' + (TTS.supported() ? '<p class="muted small">버튼을 눌렀을 때만 재생합니다(iOS 정책).</p>' : '<p class="warn-text">' + esc(TTS.reason()) + ' 음성 버튼은 숨겨집니다.</p>') +
-      check('ttsOn', s.tts.enabled, '음성 사용') + '<h3>속도</h3>' + radio('rate', s.tts.rate, [[0.75, '0.75배'], [1, '1.0배'], [1.25, '1.25배']]) +
+      check('ttsOn', s.tts.enabled, '음성 사용') + check('ttsAuto', !!s.tts.autoPlay, '정답 확인 후 문장 자동 듣기') +
+      (TTS.supported() ? '<label class="field"><span>일본어 목소리 (여성·고음질 우선)</span><select id="voiceSel"><option value="">자동 추천 (' + esc((TTS.currentVoice() || {}).name || '기본') + ')</option>' + TTS.listVoices().map(function (v) { return '<option value="' + esc(v.name) + '"' + (s.tts.voiceName === v.name ? ' selected' : '') + '>' + esc(v.name) + ' (' + esc(v.lang) + ')</option>'; }).join('') + '</select></label>' : '') +
+      '<h3>속도</h3>' + radio('rate', s.tts.rate, [[0.75, '0.75배'], [0.9, '0.9배(권장)'], [1, '1.0배'], [1.2, '1.2배']]) +
       (TTS.supported() ? '<button class="btn small" id="ttsTest">' + icon('play') + ' 테스트</button>' : '') + '</section>' +
       '<section class="card"><h2>화면</h2><h3>테마</h3>' + radio('theme', s.theme, [['system', '시스템'], ['light', '라이트'], ['dark', '다크']]) +
       '<h3>글자 크기</h3>' + radio('fs', s.fontScale, [[1, '보통'], [1.15, '크게'], [1.3, '아주 크게']]) + check('sideBySide', s.pcSideBySide, 'PC에서 문제와 해설을 나란히') + '</section>' +
@@ -804,6 +808,8 @@
     onCheck('hideExpl', function (v) { s.hideExplanation = v; });
     onCheck('autoOpen', function (v) { s.autoOpenOnSummary = v; });
     onCheck('ttsOn', function (v) { s.tts.enabled = v; });
+    onCheck('ttsAuto', function (v) { s.tts.autoPlay = v; });
+    if ($('voiceSel')) $('voiceSel').onchange = function () { s.tts.voiceName = $('voiceSel').value; TTS.pickVoice(s.tts.voiceName); save(); };
     onCheck('sideBySide', function (v) { s.pcSideBySide = v; });
     onCheck('debug', function (v) { s.debug = v; renderSettings(); });
     if ($('ttsTest')) $('ttsTest').onclick = function () { speak('日本語を勉強しています。'); };

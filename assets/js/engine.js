@@ -37,7 +37,7 @@
       autoAdvance: true,        // 정답일 때만 0.6초 후 자동 진행 (오답은 절대 자동 진행 안 함)
       dailyGoal: 13,
       sessionSize: 15,
-      tts: { enabled: true, rate: 1.0 },
+      tts: { enabled: true, rate: 0.9, voiceName: '', autoPlay: false },
       theme: 'system',
       fontScale: 1,
       includeMastered: false,
