@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>JLPT 데일리</title>
+  <script>
+    /* GitHub Pages SPA 폴백: 없는 경로로 들어오면 앱 루트로 보낸다(화면 상태는 해시 라우팅 #/... 에 있음).
+     * 프로젝트 페이지(https://<user>.github.io/<repo>/...) → /<repo>/ , 사용자·커스텀 도메인 → / */
+    (function () {
+      var seg = location.pathname.split('/').filter(Boolean);
+      var base = (/\.github\.io$/.test(location.hostname) && seg.length) ? '/' + seg[0] + '/' : '/';
+      var known = /^#\/(home|study|review|stats|settings|scope|summary)/.test(location.hash) ? location.hash : '#/home';
+      location.replace(base + known);
+    })();
+  </script>
+</head>
+<body>
+  <p>페이지를 찾지 못했습니다. <a href="./">홈으로 이동</a></p>
+</body>
+</html>

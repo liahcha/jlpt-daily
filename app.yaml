@@ -1,0 +1,4 @@
+# Databricks App(미리보기용) 실행 설정. 로컬에서는 무시해도 됩니다.
+command:
+  - python
+  - serve.py

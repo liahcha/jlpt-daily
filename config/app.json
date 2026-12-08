@@ -1,0 +1,7 @@
+{
+  "name": "JLPT Daily",
+  "version": "2.0.0",
+  "storage_namespace": "jlptd:v2:",
+  "report_repo": "",
+  "report_note": "GitHub 저장소를 만든 뒤 report_repo 에 '<USERNAME>/jlpt-daily' 형식으로 입력하고 python tools/build.py 를 다시 실행하면 문항별 '오류 신고'가 GitHub Issue 로 연결됩니다. 비어 있으면 신고 내용을 클립보드에 복사합니다."
+}
